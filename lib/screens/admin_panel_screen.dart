@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:sample_demo/screens/admin_order_screen.dart';
+import 'package:sample_demo/screens/admin_chat_list_screen.dart';
+import 'package:sample_demo/screens/manage_products_screen.dart'; // NEW: Import
 
 class AdminPanelScreen extends StatefulWidget {
   const AdminPanelScreen({super.key});
@@ -71,7 +74,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Admin - Add Product'),
+        title: const Text('Admin Panel'),
       ),
       body: SingleChildScrollView(
         child: Padding(
@@ -81,6 +84,93 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                // Management Buttons Section
+                const Text(
+                  'Management',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 10),
+
+                // NEW: Manage Products Button
+                ElevatedButton.icon(
+                  icon: const Icon(
+                    Icons.inventory,
+                    color: Colors.white,
+                  ),
+                  label: const Text(
+                    'Manage Products',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.deepPurple,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    textStyle: const TextStyle(fontSize: 16),
+                  ),
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => const ManageProductsScreen(),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 10),
+
+                ElevatedButton.icon(
+                  icon: const Icon(
+                    Icons.list_alt,
+                    color: Colors.white,
+                  ),
+                  label: const Text(
+                    'Manage All Orders',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.indigo,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    textStyle: const TextStyle(fontSize: 16),
+                  ),
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => const AdminOrderScreen(),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 10),
+
+                ElevatedButton.icon(
+                  icon: const Icon(
+                    Icons.chat_bubble_outline,
+                    color: Colors.white,
+                  ),
+                  label: const Text(
+                    'View User Chats',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.blue[700],
+                  ),
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => const AdminChatListScreen(),
+                      ),
+                    );
+                  },
+                ),
+                const Divider(height: 30, thickness: 1),
+
+                // Add Product Section
+                const Text(
+                  'Add New Product',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 10),
+
                 TextFormField(
                   controller: _imageUrlController,
                   decoration: const InputDecoration(labelText: 'Image URL'),

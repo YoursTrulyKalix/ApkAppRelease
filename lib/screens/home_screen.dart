@@ -1,90 +1,152 @@
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart'; // 1. ADD THIS IMPORT
-import 'package:sample_demo/screens/admin_panel_screen.dart';
-import 'package:sample_demo/widgets/product_card.dart';
-import 'package:sample_demo/screens/product_detail_screen.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:sample_demo/providers/cart_provider.dart';
 import 'package:sample_demo/screens/cart_screen.dart';
+import 'package:sample_demo/screens/product_detail_screen.dart';
+import 'package:sample_demo/screens/admin_panel_screen.dart';
+import 'package:sample_demo/screens/order_history_screen.dart';
+import 'package:sample_demo/screens/favorites_screen.dart'; // NEW
+import 'package:sample_demo/widgets/product_card.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-
+import 'package:sample_demo/screens/profile_screen.dart';
+import 'package:sample_demo/widgets/notification_icon.dart';
+import 'package:sample_demo/screens/chat_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
   @override
-  // 4. Create the State class
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  // 1. A state variable to hold the user's role. Default to 'user'.
   String _userRole = 'user';
-  // 2. Get the current user from Firebase Auth
+  String? _nickname;
   final User? _currentUser = FirebaseAuth.instance.currentUser;
-  // 3. This function runs ONCE when the screen is first created
+
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+
   @override
   void initState() {
     super.initState();
-    // 4. Call our function to get the role as soon as the screen loads
-    _fetchUserRole();
+    _fetchUserRoleAndNickname();
+
+    final cartProvider = Provider.of<CartProvider>(context, listen: false);
+    cartProvider.initializeAuthListener();
   }
 
-  // 5. This is our new function to get data from Firestore
-  Future<void> _fetchUserRole() async {
-    // 6. If no one is logged in, do nothing
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _fetchUserRoleAndNickname() async {
     if (_currentUser == null) return;
     try {
-      // 7. Go to the 'users' collection, find the document
-      //    matching the current user's ID
       final doc = await FirebaseFirestore.instance
           .collection('users')
           .doc(_currentUser!.uid)
           .get();
 
-      // 8. If the document exists...
       if (doc.exists && doc.data() != null) {
-        // 9. ...call setState() to save the role to our variable
+        final data = doc.data()!;
         setState(() {
-          _userRole = doc.data()!['role'];
+          _userRole = (data['role'] ?? 'user') as String;
+          final nickname = (data['nickname'] ?? '') as String;
+          _nickname = nickname.trim().isNotEmpty ? nickname : null;
         });
       }
     } catch (e) {
-      print("Error fetching user role: $e");
-      // If there's an error, they'll just keep the 'user' role
+      if (kDebugMode) {
+        print('Error fetching user role or nickname: $e');
+      }
     }
   }
-  // 10. Move the _signOut function inside this class
+
   Future<void> _signOut() async {
     try {
       await FirebaseAuth.instance.signOut();
     } catch (e) {
-      print('Error signing out: $e');
+      if (kDebugMode) {
+        print('Error signing out: $e');
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final displayName = _nickname ?? _currentUser?.email ?? 'User';
+
     return Scaffold(
       appBar: AppBar(
-        // ... keep your existing AppBar code ...
-        title: Text(_currentUser != null
-            ? 'Welcome, ${_currentUser!.email}'
-            : 'Home'),
+        title: Image.asset(
+          'assets/images/splash_logo.png',
+          height: 40,
+        ),
         actions: [
-          Consumer<CartProvider>(  // NEW - Add this entire Consumer widget
+          // NEW: Favorites icon
+          IconButton(
+            icon: const Icon(Icons.favorite_border),
+            tooltip: 'Favorites',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (context) => const FavoritesScreen(),
+                ),
+              );
+            },
+          ),
+          Consumer<CartProvider>(
             builder: (context, cart, child) {
-              return Badge(
-                label: Text(cart.itemCount.toString()),
-                isLabelVisible: cart.itemCount > 0,
-                child: IconButton(
-                  icon: const Icon(Icons.shopping_cart),
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (context) => const CartScreen(),
+              return Stack(
+                alignment: Alignment.center,
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.shopping_cart),
+                    tooltip: 'Cart',
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (context) => const CartScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                  if (cart.itemCount > 0)
+                    Positioned(
+                      right: 6,
+                      top: 8,
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: const BoxDecoration(
+                          color: Colors.red,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Text(
+                          cart.itemCount.toString(),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                          ),
+                        ),
                       ),
-                    );
-                  },
+                    ),
+                ],
+              );
+            },
+          ),
+          const NotificationIcon(),
+          IconButton(
+            icon: const Icon(Icons.receipt_long),
+            tooltip: 'My Orders',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (context) => const OrderHistoryScreen(),
                 ),
               );
             },
@@ -102,70 +164,173 @@ class _HomeScreenState extends State<HomeScreen> {
               },
             ),
           IconButton(
-            icon: const Icon(Icons.logout),
-            tooltip: 'Logout',
-            onPressed: _signOut,
+            icon: const Icon(Icons.person_outline),
+            tooltip: 'Profile',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (context) => const ProfileScreen(),
+                ),
+              );
+            },
           ),
         ],
       ),
-      // REPLACE THE body: const Center(...) WITH THIS:
-      body: StreamBuilder<QuerySnapshot>(
-        stream: FirebaseFirestore.instance
-            .collection('products')
-            .orderBy('createdAt', descending: true)
-            .snapshots(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
-          }
-
-          if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-            return const Center(
-              child: Text('No products found. Add some in the Admin Panel!'),
-            );
-          }
-
-          final products = snapshot.data!.docs;
-
-          return GridView.builder(
-            padding: const EdgeInsets.all(10.0),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-              childAspectRatio: 3 / 4,
+      body: Padding(
+        padding: const EdgeInsets.all(10.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              _userRole == 'admin'
+                  ? 'Welcome Admin, ${_nickname ?? _currentUser?.email ?? 'Admin'}!'
+                  : 'Welcome, $displayName!',
+              style: const TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+              ),
             ),
-            itemBuilder: (context, index) {
-              final productDoc = products[index];
-              final productData = productDoc.data() as Map<String, dynamic>;
+            const SizedBox(height: 10),
 
-              return ProductCard(
-                productName: productData['name'],
-                price: productData['price'],
-                imageUrl: productData['imageUrl'],
-                onTap: () {  // NEW
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (context) => ProductDetailScreen(
-                        productData: productData,
-                        productId: productDoc.id,
-                      ),
+            TextField(
+              controller: _searchController,
+              decoration: InputDecoration(
+                hintText: 'Search products...',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _searchQuery.isNotEmpty
+                    ? IconButton(
+                  icon: const Icon(Icons.clear),
+                  onPressed: () {
+                    setState(() {
+                      _searchController.clear();
+                      _searchQuery = '';
+                    });
+                  },
+                )
+                    : null,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              onChanged: (value) {
+                setState(() {
+                  _searchQuery = value.toLowerCase();
+                });
+              },
+            ),
+            const SizedBox(height: 10),
+
+            Expanded(
+              child: StreamBuilder<QuerySnapshot>(
+                stream: FirebaseFirestore.instance
+                    .collection('products')
+                    .orderBy('createdAt', descending: true)
+                    .snapshots(),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+
+                  if (snapshot.hasError) {
+                    return Center(child: Text('Error: ${snapshot.error}'));
+                  }
+
+                  if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+                    return const Center(
+                      child: Text('No products found. Add some in the Admin Panel!'),
+                    );
+                  }
+
+                  final allProducts = snapshot.data!.docs;
+                  final filteredProducts = _searchQuery.isEmpty
+                      ? allProducts
+                      : allProducts.where((doc) {
+                    final data = doc.data() as Map<String, dynamic>;
+                    final name = (data['name'] ?? '').toString().toLowerCase();
+                    final description = (data['description'] ?? '').toString().toLowerCase();
+                    return name.contains(_searchQuery) || description.contains(_searchQuery);
+                  }).toList();
+
+                  if (filteredProducts.isEmpty) {
+                    return const Center(
+                      child: Text('No products match your search.'),
+                    );
+                  }
+
+                  return GridView.builder(
+                    padding: const EdgeInsets.all(8.0),
+                    gridDelegate:
+                    const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                      childAspectRatio: 0.75,
                     ),
+                    itemCount: filteredProducts.length,
+                    itemBuilder: (context, index) {
+                      final productDoc = filteredProducts[index];
+                      final productData = productDoc.data() as Map<String, dynamic>;
+
+                      return ProductCard(
+                        productName: productData['name'] ?? '',
+                        price: (productData['price'] ?? 0).toDouble(),
+                        imageUrl: productData['imageUrl'] ?? '',
+                        description: productData['description'] ?? '',
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (context) => ProductDetailScreen(
+                                productData: productData,
+                                productId: productDoc.id,
+                              ),
+                            ),
+                          );
+                        },
+                      );
+                    },
                   );
                 },
-              );
-            },
+              ),
+            ),
+          ],
+        ),
+      ),
+      floatingActionButton: _userRole == 'user'
+          ? StreamBuilder<DocumentSnapshot>(
+        stream: FirebaseFirestore.instance
+            .collection('chats')
+            .doc(_currentUser!.uid)
+            .snapshots(),
+        builder: (context, snapshot) {
+          int unreadCount = 0;
+          if (snapshot.hasData && snapshot.data!.exists) {
+            final data = snapshot.data!.data();
+            if (data != null) {
+              unreadCount =
+                  (data as Map<String, dynamic>)['unreadByUserCount'] ?? 0;
+            }
+          }
+
+          return Badge(
+            label: Text('$unreadCount'),
+            isLabelVisible: unreadCount > 0,
+            child: FloatingActionButton.extended(
+              icon: const Icon(Icons.support_agent),
+              label: const Text('Contact Admin'),
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) => ChatScreen(
+                      chatRoomId: _currentUser!.uid,
+                    ),
+                  ),
+                );
+              },
+            ),
           );
         },
-      ),
+      )
+          : null,
     );
   }
-}  // Add this line to close the class
-
-
-
-
+}
