@@ -3,15 +3,11 @@ import 'package:sample_demo/screens/order_success_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-// 1. An enum to represent our different payment methods
-//    This is cleaner than using strings like "gcash"
 enum PaymentMethod { card, gcash, bank }
 
 class PaymentScreen extends StatefulWidget {
-  // 2. We need to know the total amount to be paid
   final double totalAmount;
 
-  // 3. The constructor will require this amount
   const PaymentScreen({super.key, required this.totalAmount});
 
   @override
@@ -19,34 +15,21 @@ class PaymentScreen extends StatefulWidget {
 }
 
 class _PaymentScreenState extends State<PaymentScreen> {
-  // 4. State variables to track selection and loading
-  PaymentMethod _selectedMethod = PaymentMethod.card; // Default to card
+  PaymentMethod _selectedMethod = PaymentMethod.card;
   bool _isLoading = false;
 
   Future<void> _processPayment() async {
-    // 1. Start loading spinner on the button
     setState(() {
       _isLoading = true;
     });
 
     try {
-      // 2. --- THIS IS OUR MOCK API CALL ---
-      //    We just wait for 3 seconds to simulate a network request
-      //    to GCash, a bank, or a credit card processor.
       await Future.delayed(const Duration(seconds: 3));
 
-      // 3. If the "payment" is "successful" (i.e., the 3 seconds are up),
-      //    we get the CartProvider.
-      //    (listen: false is critical for calls inside functions)
       final cartProvider = Provider.of<CartProvider>(context, listen: false);
-
-      // 4. Call the functions we built in Module 10
-      //    This is the logic we are *moving* from the CartScreen
       await cartProvider.placeOrder();
       await cartProvider.clearCart();
 
-      // 5. If successful, navigate to success screen
-      //    We use pushAndRemoveUntil to clear the cart/payment screens
       if (mounted) {
         Navigator.of(context).pushAndRemoveUntil(
           MaterialPageRoute(builder: (context) => const OrderSuccessScreen()),
@@ -54,12 +37,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
         );
       }
     } catch (e) {
-      // 6. Handle any errors from placing the order
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Failed to place order: $e')),
       );
     } finally {
-      // 7. ALWAYS stop loading, even if an error occurred
       if (mounted) {
         setState(() {
           _isLoading = false;
@@ -67,94 +48,208 @@ class _PaymentScreenState extends State<PaymentScreen> {
       }
     }
   }
+
   @override
   Widget build(BuildContext context) {
-    // 1. Use the Philippine Peso sign (₱)
-    //    We get the totalAmount from 'widget.totalAmount'
     final String formattedTotal = '₱${widget.totalAmount.toStringAsFixed(2)}';
 
     return Scaffold(
+      backgroundColor: Colors.white,
       appBar: AppBar(
-        title: const Text('Confirm Payment'),
+        elevation: 0,
+        backgroundColor: Colors.white,
+        foregroundColor: const Color(0xFF1a1a1a),
+        centerTitle: true,
+        title: const Text(
+          'Payment',
+          style: TextStyle(
+            fontWeight: FontWeight.w600,
+            fontSize: 18,
+            letterSpacing: 1.5,
+          ),
+        ),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // 2. Show the total amount
-            Text(
-              'Total Amount:',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            Text(
-              formattedTotal,
-              style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: Colors.deepPurple),
-            ),
-            const SizedBox(height: 24),
-            const Divider(),
+      body: Column(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Order Total Section
+                  Center(
+                    child: Column(
+                      children: [
+                        Text(
+                          'ORDER TOTAL',
+                          style: TextStyle(
+                            fontSize: 11,
+                            letterSpacing: 2,
+                            color: Colors.grey[600],
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          formattedTotal,
+                          style: const TextStyle(
+                            fontSize: 36,
+                            fontWeight: FontWeight.w300,
+                            letterSpacing: -0.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 48),
 
-            // 3. Payment method selection
-            Text(
-              'Select Payment Method:',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
+                  // Payment Method Title
+                  Text(
+                    'SELECT PAYMENT METHOD',
+                    style: TextStyle(
+                      fontSize: 12,
+                      letterSpacing: 2,
+                      color: Colors.grey[700],
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
 
-            // 4. RadioListTile for Card
-            RadioListTile<PaymentMethod>(
-              title: const Text('Credit/Debit Card'),
-              secondary: const Icon(Icons.credit_card),
-              value: PaymentMethod.card,
-              groupValue: _selectedMethod,
-              onChanged: (PaymentMethod? value) {
-                setState(() {
-                  _selectedMethod = value!;
-                });
-              },
-            ),
-
-            // 5. RadioListTile for GCash
-            RadioListTile<PaymentMethod>(
-              title: const Text('GCash'),
-              // We use a generic icon, but you could add a real logo here
-              secondary: const Icon(Icons.phone_android),
-              value: PaymentMethod.gcash,
-              groupValue: _selectedMethod,
-              onChanged: (PaymentMethod? value) {
-                setState(() {
-                  _selectedMethod = value!;
-                });
-              },
-            ),
-
-            // 6. RadioListTile for Bank Transfer
-            RadioListTile<PaymentMethod>(
-              title: const Text('Bank Transfer'),
-              secondary: const Icon(Icons.account_balance),
-              value: PaymentMethod.bank,
-              groupValue: _selectedMethod,
-              onChanged: (PaymentMethod? value) {
-                setState(() {
-                  _selectedMethod = value!;
-                });
-              },
-            ),
-
-            const SizedBox(height: 32),
-
-            // 7. The "Pay Now" button
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 16),
+                  // Payment Options
+                  _buildPaymentOption(
+                    icon: Icons.credit_card,
+                    title: 'Credit / Debit Card',
+                    method: PaymentMethod.card,
+                  ),
+                  const SizedBox(height: 12),
+                  _buildPaymentOption(
+                    icon: Icons.phone_android,
+                    title: 'GCash',
+                    method: PaymentMethod.gcash,
+                  ),
+                  const SizedBox(height: 12),
+                  _buildPaymentOption(
+                    icon: Icons.account_balance,
+                    title: 'Bank Transfer',
+                    method: PaymentMethod.bank,
+                  ),
+                ],
               ),
-              // 8. Disable button when loading
-              onPressed: _isLoading ? null : _processPayment,
-              child: _isLoading
-                  ? const CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+            ),
+          ),
+
+          // Bottom Payment Button
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border(
+                top: BorderSide(color: Colors.grey[200]!, width: 1),
+              ),
+            ),
+            padding: const EdgeInsets.all(24),
+            child: SizedBox(
+              width: double.infinity,
+              height: 56,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF1a1a1a),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                onPressed: _isLoading ? null : _processPayment,
+                child: _isLoading
+                    ? const SizedBox(
+                  height: 24,
+                  width: 24,
+                  child: CircularProgressIndicator(
+                    valueColor:
+                    AlwaysStoppedAnimation<Color>(Colors.white),
+                    strokeWidth: 2,
+                  ),
+                )
+                    : Text(
+                  'COMPLETE PURCHASE · $formattedTotal',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 1.5,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPaymentOption({
+    required IconData icon,
+    required String title,
+    required PaymentMethod method,
+  }) {
+    final bool isSelected = _selectedMethod == method;
+
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _selectedMethod = method;
+        });
+      },
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border.all(
+            color: isSelected ? const Color(0xFF1a1a1a) : Colors.grey[300]!,
+            width: isSelected ? 2 : 1,
+          ),
+          borderRadius: BorderRadius.circular(2),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 20,
+              height: 20,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: isSelected ? const Color(0xFF1a1a1a) : Colors.grey[400]!,
+                  width: 2,
+                ),
+              ),
+              child: isSelected
+                  ? Center(
+                child: Container(
+                  width: 10,
+                  height: 10,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Color(0xFF1a1a1a),
+                  ),
+                ),
               )
-                  : Text('Pay Now ($formattedTotal)'),
+                  : null,
+            ),
+            const SizedBox(width: 16),
+            Icon(
+              icon,
+              size: 24,
+              color: isSelected ? const Color(0xFF1a1a1a) : Colors.grey[600],
+            ),
+            const SizedBox(width: 16),
+            Text(
+              title.toUpperCase(),
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                letterSpacing: 1,
+                color: isSelected ? const Color(0xFF1a1a1a) : Colors.grey[800],
+              ),
             ),
           ],
         ),
@@ -162,5 +257,3 @@ class _PaymentScreenState extends State<PaymentScreen> {
     );
   }
 }
-
-

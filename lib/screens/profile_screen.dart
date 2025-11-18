@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:sample_demo/screens/login_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -9,27 +10,25 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  // 1. Get Firebase instances
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final User? _currentUser = FirebaseAuth.instance.currentUser;
 
-  // 2. Form key and controllers for changing password
   final _formKey = GlobalKey<FormState>();
   final _newPasswordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
-  // 3. State variable for loading
   bool _isLoading = false;
+  bool _obscureNewPassword = true;
+  bool _obscureConfirmPassword = true;
 
-  // 4. Clean up controllers
   @override
   void dispose() {
     _newPasswordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
   }
+
   Future<void> _changePassword() async {
-    // 2. Validate the form
     if (!_formKey.currentState!.validate()) {
       return;
     }
@@ -39,33 +38,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
     });
 
     try {
-      // 3. This is the Firebase command to update the password
       await _currentUser!.updatePassword(_newPasswordController.text);
 
-      // 4. Show success message
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Password changed successfully!'),
-          backgroundColor: Colors.green,
+          content: Text('Password updated successfully'),
+          backgroundColor: Colors.black87,
+          behavior: SnackBarBehavior.floating,
         ),
       );
-      // Clear the fields
       _formKey.currentState!.reset();
       _newPasswordController.clear();
       _confirmPasswordController.clear();
-
     } on FirebaseAuthException catch (e) {
-      // 5. Handle errors
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Failed to change password: ${e.message}'),
-          backgroundColor: Colors.red,
+          backgroundColor: Colors.red[700],
+          behavior: SnackBarBehavior.floating,
         ),
       );
-      print("Error changing password: ${e.code}");
-      // e.code 'requires-recent-login' is a common error
-      // This means the user's token is old.
-      // You can prompt them to log out and log back in.
     } finally {
       if (mounted) {
         setState(() {
@@ -75,54 +69,148 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  // 6. This is the "Logout" logic
   Future<void> _signOut() async {
-    // This will be heard by the AuthWrapper, which will
-    // automatically navigate the user to the LoginScreen.
-    final navigator = Navigator.of(context);
-    await _auth.signOut();
-    navigator.popUntil((route) => route.isFirst);
+    try {
+      await _auth.signOut();
+      if (!mounted) return;
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (context) => const LoginScreen()),
+            (Route<dynamic> route) => false,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error signing out: $e'),
+          backgroundColor: Colors.red[700],
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.white,
       appBar: AppBar(
-        title: const Text('Profile'),
+        elevation: 0,
+        backgroundColor: Colors.white,
+        foregroundColor: const Color(0xFF1a1a1a),
+        centerTitle: true,
+        title: const Text(
+          'Account',
+          style: TextStyle(
+            fontWeight: FontWeight.w600,
+            fontSize: 18,
+            letterSpacing: 1.5,
+          ),
+        ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(24),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 1. User Info Section
+            // Account Info
             Text(
-              'Logged in as:',
-              style: Theme.of(context).textTheme.titleMedium,
+              'ACCOUNT INFORMATION',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 2,
+                color: Colors.grey[700],
+              ),
             ),
-            Text(
-              _currentUser?.email ?? 'Not logged in',
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            const SizedBox(height: 20),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.grey[50],
+                border: Border.all(color: Colors.grey[200]!, width: 1),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Email',
+                    style: TextStyle(
+                      fontSize: 11,
+                      letterSpacing: 1,
+                      color: Colors.grey[600],
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _currentUser?.email ?? 'Not logged in',
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 24),
-            const Divider(),
-            const SizedBox(height: 16),
+            const SizedBox(height: 48),
 
-            // 2. Change Password Form
+            // Change Password Section
             Text(
-              'Change Password',
-              style: Theme.of(context).textTheme.titleLarge,
+              'CHANGE PASSWORD',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 2,
+                color: Colors.grey[700],
+              ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 20),
             Form(
               key: _formKey,
               child: Column(
                 children: [
-                  // 3. New Password Field
                   TextFormField(
                     controller: _newPasswordController,
-                    obscureText: true,
-                    decoration:
-                    const InputDecoration(labelText: 'New Password'),
+                    obscureText: _obscureNewPassword,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: 'New Password',
+                      labelStyle: TextStyle(
+                        fontSize: 12,
+                        letterSpacing: 0.5,
+                        color: Colors.grey[700],
+                      ),
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                          _obscureNewPassword
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                          size: 20,
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            _obscureNewPassword = !_obscureNewPassword;
+                          });
+                        },
+                      ),
+                      border: OutlineInputBorder(
+                        borderSide: BorderSide(color: Colors.grey[300]!),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderSide: BorderSide(color: Colors.grey[300]!),
+                      ),
+                      focusedBorder: const OutlineInputBorder(
+                        borderSide: BorderSide(color: Color(0xFF1a1a1a), width: 1.5),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 16,
+                      ),
+                    ),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
                         return 'Please enter a password';
@@ -134,17 +222,51 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     },
                   ),
                   const SizedBox(height: 16),
-                  // 4. Confirm Password Field
                   TextFormField(
                     controller: _confirmPasswordController,
-                    obscureText: true,
-                    decoration:
-                    const InputDecoration(labelText: 'Confirm Password'),
+                    obscureText: _obscureConfirmPassword,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: 'Confirm Password',
+                      labelStyle: TextStyle(
+                        fontSize: 12,
+                        letterSpacing: 0.5,
+                        color: Colors.grey[700],
+                      ),
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                          _obscureConfirmPassword
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                          size: 20,
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            _obscureConfirmPassword = !_obscureConfirmPassword;
+                          });
+                        },
+                      ),
+                      border: OutlineInputBorder(
+                        borderSide: BorderSide(color: Colors.grey[300]!),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderSide: BorderSide(color: Colors.grey[300]!),
+                      ),
+                      focusedBorder: const OutlineInputBorder(
+                        borderSide: BorderSide(color: Color(0xFF1a1a1a), width: 1.5),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 16,
+                      ),
+                    ),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
                         return 'Please confirm your password';
                       }
-                      // 5. Check if it matches the other field
                       if (value != _newPasswordController.text) {
                         return 'Passwords do not match';
                       }
@@ -155,31 +277,59 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ),
             const SizedBox(height: 24),
-
-            // 6. "Change Password" Button
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 16),
+            SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF1a1a1a),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: const RoundedRectangleBorder(),
+                ),
+                onPressed: _isLoading ? null : _changePassword,
+                child: _isLoading
+                    ? const SizedBox(
+                  height: 20,
+                  width: 20,
+                  child: CircularProgressIndicator(
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                    strokeWidth: 2,
+                  ),
+                )
+                    : const Text(
+                  'UPDATE PASSWORD',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 1.5,
+                  ),
+                ),
               ),
-              onPressed: _isLoading ? null : _changePassword,
-              child: _isLoading
-                  ? const CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-              )
-                  : const Text('Change Password'),
             ),
+            const SizedBox(height: 48),
 
-            const SizedBox(height: 40),
-            const Divider(),
-            const SizedBox(height: 20),
-
-            // 7. The "Logout" Button
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red[700], // Make it red
+            // Sign Out
+            SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF1a1a1a),
+                  side: const BorderSide(color: Color(0xFF1a1a1a), width: 1),
+                  elevation: 0,
+                  shape: const RoundedRectangleBorder(),
+                ),
+                onPressed: _signOut,
+                child: const Text(
+                  'SIGN OUT',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 1.5,
+                  ),
+                ),
               ),
-              onPressed: _signOut,
-              child: const Text('Log Out'),
             ),
           ],
         ),
@@ -187,5 +337,3 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 }
-
-

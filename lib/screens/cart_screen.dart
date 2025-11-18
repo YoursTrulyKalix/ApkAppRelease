@@ -1,114 +1,274 @@
 import 'package:sample_demo/providers/cart_provider.dart';
-import 'package:sample_demo/screens/payment_screen.dart'; // 1. Import PaymentScreen
+import 'package:sample_demo/screens/payment_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-// 2. It's a StatelessWidget again!
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    // 3. We listen: true, so the list and total update
     final cart = Provider.of<CartProvider>(context);
 
     return Scaffold(
+      backgroundColor: Colors.white,
       appBar: AppBar(
-        title: const Text('Your Cart'),
+        elevation: 0,
+        backgroundColor: Colors.white,
+        foregroundColor: const Color(0xFF1a1a1a),
+        centerTitle: true,
+        title: const Text(
+          'Shopping Bag',
+          style: TextStyle(
+            fontWeight: FontWeight.w600,
+            fontSize: 18,
+            letterSpacing: 1.5,
+          ),
+        ),
       ),
-      body: Column(
+      body: cart.items.isEmpty
+          ? Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.shopping_bag_outlined,
+              size: 100,
+              color: Colors.grey[300],
+            ),
+            const SizedBox(height: 24),
+            Text(
+              'YOUR BAG IS EMPTY',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: Colors.grey[600],
+                letterSpacing: 2,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Add items to get started',
+              style: TextStyle(
+                fontSize: 14,
+                color: Colors.grey[500],
+                letterSpacing: 0.5,
+              ),
+            ),
+          ],
+        ),
+      )
+          : Column(
         children: [
-          // 4. The ListView is the same as before
+          // Items List
           Expanded(
-            child: cart.items.isEmpty
-                ? const Center(child: Text('Your cart is empty.'))
-                : ListView.builder(
+            child: ListView.builder(
+              padding: const EdgeInsets.symmetric(vertical: 8),
               itemCount: cart.items.length,
               itemBuilder: (context, index) {
                 final cartItem = cart.items[index];
-                return ListTile(
-                  leading: CircleAvatar(
-                    child: Text(cartItem.name[0]),
+                return Container(
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 8,
                   ),
-                  title: Text(cartItem.name),
-                  subtitle: Text('Qty: ${cartItem.quantity}'),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                          '₱${(cartItem.price * cartItem.quantity).toStringAsFixed(2)}'),
-                      IconButton(
-                        icon: const Icon(Icons.delete, color: Colors.red),
-                        onPressed: () {
-                          cart.removeItem(cartItem.id);
-                        },
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    border: Border(
+                      bottom: BorderSide(
+                        color: Colors.grey[200]!,
+                        width: 1,
                       ),
-                    ],
+                    ),
                   ),
-                );
-              },
-            ),
-          ),
-
-          // 5. --- THIS IS OUR NEW PRICE BREAKDOWN CARD (from Module 15) ---
-          Card(
-            margin: const EdgeInsets.all(16),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text('Subtotal:', style: TextStyle(fontSize: 16)),
-                      Text('₱${cart.subtotal.toStringAsFixed(2)}', style: const TextStyle(fontSize: 16)),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text('VAT (12%):', style: TextStyle(fontSize: 16)),
-                      Text('₱${cart.vat.toStringAsFixed(2)}', style: const TextStyle(fontSize: 16)),
-                    ],
-                  ),
-                  const Divider(height: 20, thickness: 1),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text('Total:', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-                      Text(
-                        '₱${cart.totalPriceWithVat.toStringAsFixed(2)}',
-                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.deepPurple),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          // 6. --- THIS IS THE MODIFIED BUTTON ---
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                minimumSize: const Size.fromHeight(50),
-              ),
-              // 7. Disable if cart is empty, otherwise navigate
-              onPressed: cart.items.isEmpty ? null : () {
-                // 8. Navigate to our new PaymentScreen
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (context) => PaymentScreen(
-                      // 9. Pass the final VAT-inclusive total
-                      totalAmount: cart.totalPriceWithVat,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Product placeholder
+                        Container(
+                          width: 80,
+                          height: 80,
+                          decoration: BoxDecoration(
+                            color: Colors.grey[100],
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Icon(
+                            Icons.shopping_bag_outlined,
+                            color: Colors.grey[400],
+                            size: 32,
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        // Product details
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                cartItem.name.toUpperCase(),
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 1,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Qty: ${cartItem.quantity}',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey[600],
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                '₱${(cartItem.price * cartItem.quantity).toStringAsFixed(2)}',
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        // Remove button
+                        IconButton(
+                          icon: Icon(
+                            Icons.close,
+                            color: Colors.grey[600],
+                            size: 20,
+                          ),
+                          onPressed: () {
+                            cart.removeItem(cartItem.id);
+                          },
+                        ),
+                      ],
                     ),
                   ),
                 );
               },
-              // 10. No more spinner!
-              child: const Text('Proceed to Payment'),
+            ),
+          ),
+
+          // Price Summary
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.grey[50],
+              border: Border(
+                top: BorderSide(color: Colors.grey[200]!, width: 1),
+              ),
+            ),
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'SUBTOTAL',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey[700],
+                        letterSpacing: 1.5,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    Text(
+                      '₱${cart.subtotal.toStringAsFixed(2)}',
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'VAT (12%)',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey[700],
+                        letterSpacing: 1.5,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    Text(
+                      '₱${cart.vat.toStringAsFixed(2)}',
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: Divider(
+                    color: Colors.grey[300],
+                    thickness: 1,
+                  ),
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'TOTAL',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 2,
+                      ),
+                    ),
+                    Text(
+                      '₱${cart.totalPriceWithVat.toStringAsFixed(2)}',
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  height: 56,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF1a1a1a),
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    onPressed: cart.items.isEmpty
+                        ? null
+                        : () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (context) => PaymentScreen(
+                            totalAmount: cart.totalPriceWithVat,
+                          ),
+                        ),
+                      );
+                    },
+                    child: const Text(
+                      'PROCEED TO CHECKOUT',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 1.5,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],

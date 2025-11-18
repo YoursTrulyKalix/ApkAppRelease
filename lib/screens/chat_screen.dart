@@ -84,7 +84,6 @@ class _ChatScreenState extends State<ChatScreen> {
           .doc(widget.chatRoomId)
           .set(parentDocData, SetOptions(merge: true));
 
-      // Scroll to bottom after a short delay
       Future.delayed(const Duration(milliseconds: 100), () {
         if (_scrollController.hasClients) {
           _scrollController.animateTo(
@@ -99,12 +98,10 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
-  // Helper function to determine if we should show centered timestamp
   bool _shouldShowCenteredTimestamp(
       int index,
       List<QueryDocumentSnapshot> messages,
       ) {
-    // Always show for the first message
     if (index == 0) return true;
 
     final currentMessage = messages[index].data() as Map<String, dynamic>;
@@ -113,13 +110,11 @@ class _ChatScreenState extends State<ChatScreen> {
     final currentTimestamp = currentMessage['createdAt'] as Timestamp?;
     final previousTimestamp = previousMessage['createdAt'] as Timestamp?;
 
-    // If either timestamp is null, don't show centered timestamp
     if (currentTimestamp == null || previousTimestamp == null) return false;
 
     final currentTime = currentTimestamp.toDate();
     final previousTime = previousTimestamp.toDate();
 
-    // Show centered timestamp if more than 10 minutes have passed
     final difference = currentTime.difference(previousTime);
     return difference.inMinutes >= 10;
   }
@@ -129,11 +124,24 @@ class _ChatScreenState extends State<ChatScreen> {
     final User? currentUser = _auth.currentUser;
 
     return Scaffold(
+      backgroundColor: Colors.white,
       appBar: AppBar(
-        title: Text(widget.userName ?? 'Contact Admin'),
+        elevation: 0,
+        backgroundColor: Colors.white,
+        foregroundColor: const Color(0xFF1a1a1a),
+        centerTitle: true,
+        title: Text(
+          (widget.userName ?? 'Support').toUpperCase(),
+          style: const TextStyle(
+            fontWeight: FontWeight.w600,
+            fontSize: 14,
+            letterSpacing: 1.5,
+          ),
+        ),
       ),
       body: Column(
         children: [
+          Divider(height: 1, color: Colors.grey[200]),
           Expanded(
             child: StreamBuilder<QuerySnapshot>(
               stream: _firestore
@@ -154,18 +162,41 @@ class _ChatScreenState extends State<ChatScreen> {
                   );
                 }
                 if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-                  return const Center(child: Text('Say hello!'));
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.chat_bubble_outline,
+                          size: 60,
+                          color: Colors.grey[300],
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'START A CONVERSATION',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.grey[600],
+                            letterSpacing: 1.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
                 }
 
                 final messages = snapshot.data!.docs;
 
                 return ListView.builder(
                   controller: _scrollController,
+                  padding: const EdgeInsets.all(16),
                   itemCount: messages.length,
                   itemBuilder: (context, index) {
                     final messageData = messages[index].data() as Map<String, dynamic>;
                     final timestamp = messageData['createdAt'] as Timestamp?;
-                    final showCenteredTimestamp = _shouldShowCenteredTimestamp(index, messages);
+                    final showCenteredTimestamp =
+                    _shouldShowCenteredTimestamp(index, messages);
 
                     return ChatBubble(
                       message: messageData['text'] ?? '',
@@ -178,23 +209,58 @@ class _ChatScreenState extends State<ChatScreen> {
               },
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.all(8.0),
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border(
+                top: BorderSide(color: Colors.grey[200]!, width: 1),
+              ),
+            ),
+            padding: const EdgeInsets.all(16),
             child: Row(
               children: [
                 Expanded(
-                  child: TextField(
-                    controller: _messageController,
-                    decoration: const InputDecoration(
-                      hintText: 'Type your message...',
-                      border: OutlineInputBorder(),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.grey[100],
+                      borderRadius: BorderRadius.circular(24),
                     ),
-                    onSubmitted: (value) => _sendMessage(),
+                    child: TextField(
+                      controller: _messageController,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        letterSpacing: 0.3,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: 'Type a message...',
+                        hintStyle: TextStyle(
+                          fontSize: 14,
+                          color: Colors.grey[500],
+                          letterSpacing: 0.3,
+                        ),
+                        border: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 12,
+                        ),
+                      ),
+                      onSubmitted: (value) => _sendMessage(),
+                    ),
                   ),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.send),
-                  onPressed: _sendMessage,
+                const SizedBox(width: 12),
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF1a1a1a),
+                    shape: BoxShape.circle,
+                  ),
+                  child: IconButton(
+                    icon: const Icon(Icons.send, size: 20),
+                    color: Colors.white,
+                    onPressed: _sendMessage,
+                  ),
                 ),
               ],
             ),

@@ -24,7 +24,6 @@ void main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
-  await FirebaseAuth.instance.setPersistence(Persistence.LOCAL);
 
   final cartProvider = CartProvider();
   final favoritesProvider = FavoritesProvider(); // NEW: Create instance
@@ -67,7 +66,7 @@ class MyApp extends StatelessWidget {
         ),
         useMaterial3: true,
         scaffoldBackgroundColor: kCream,
-        textTheme: GoogleFonts.latoTextTheme(
+        textTheme: GoogleFonts.notoSansTextTheme(
           Theme.of(context).textTheme.apply(
             bodyColor: kCharcoal,
             displayColor: kCharcoal,
